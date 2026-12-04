@@ -518,7 +518,7 @@ function openLesson(lesson) {
     // Упражнения английской версии появляются по мере перевода их ответов
     // (englishDrillReady): если у урока не переведено ни одного пункта, вкладка
     // остаётся одна — «Материал», — и ряд вкладок прячется целиком (см.
-    // lessonSwipeTabs).
+    // lessonVisibleTabs).
     let intro = isIntroLesson(lesson);
     let materialOnly = intro || (isEnglish() && countLessonDrills(data) === 0);
     document.querySelectorAll('#lessonTabs button').forEach(btn => {
@@ -618,7 +618,7 @@ function lessonPartPanel(part) {
 // упражнений нет, и одинокая вкладка «Материал» — лишний ряд над материалом.
 function updateLessonTabsVisibility() {
     let bar = document.getElementById('lessonTabs');
-    if (bar) bar.classList.toggle('hidden', lessonSwipeTabs().length < 2);
+    if (bar) bar.classList.toggle('hidden', lessonVisibleTabs().length < 2);
 }
 
 // Возврат на экран урока восстанавливает выбранную вкладку
@@ -646,15 +646,16 @@ function switchLessonPart(part) {
 }
 
 // ============================================================
-// СВАЙП МЕЖДУ РАЗДЕЛАМИ УРОКА
+// СВАЙП МЕЖДУ УРОКАМИ
 // ============================================================
-// На сенсорном экране горизонтальный жест переключает вкладки урока. Ряд —
-// это сами вкладки в порядке разметки, «Тест» в том числе: свайп нажимает ту
-// вкладку, к которой пришёл, и делает ровно то же, что палец по ней.
+// На сенсорном экране горизонтальный жест перелистывает уроки: влево —
+// следующий, вправо — предыдущий. Разделы урока остаются на вкладках: один
+// жест не может означать и переход по разделам, и переход по урокам.
 const SWIPE_MIN_DISTANCE = 64;   // px по горизонтали
 const SWIPE_MAX_SLOPE = 0.5;     // |dy| / |dx|: наклонный жест — это прокрутка
 // Внутри прокручиваемого вбок (таблицы склонений, сама панель вкладок) и в полях
-// ввода жест принадлежит элементу, а не навигации.
+// ввода жест принадлежит элементу, а не навигации. Тем же списком пользуется
+// свайп по тексту чтения (js/prayer.js).
 const SWIPE_BLOCKERS = '.md-table-scroll, .tab-bar, .chip-set, input, textarea';
 
 let lessonSwipe = null;
@@ -681,31 +682,21 @@ function initLessonSwipe() {
         let t = e.changedTouches[0];
         let dx = t.clientX - s.x, dy = t.clientY - s.y;
         if (Math.abs(dx) < SWIPE_MIN_DISTANCE || Math.abs(dy) > Math.abs(dx) * SWIPE_MAX_SLOPE) return;
-        swipeLessonPart(dx < 0 ? 1 : -1);
+        // Интерфейс русский и остаётся слева направо, поэтому влево — вперёд.
+        // На краю курса эти же функции говорят, что уроков больше нет, — тот же
+        // ответ, что у кнопок «Предыдущий»/«Следующий».
+        if (dx < 0) goToNextLesson(); else goToPrevLesson();
     }, { passive: true });
 }
 
-// Вкладки, доступные жесту: у вводных уроков «Упражнения» скрыты
-// (openLesson прячет их через style.display), листать по ним нечего.
-function lessonSwipeTabs() {
+// Вкладки, которые сейчас видны: у вводных уроков «Упражнения» скрыты
+// (openLesson прячет их через style.display), и тогда ряд вкладок не нужен.
+function lessonVisibleTabs() {
     let tabs = [];
     document.querySelectorAll('#lessonTabs button[data-part]').forEach(tab => {
         if (tab.style.display !== 'none') tabs.push(tab);
     });
     return tabs;
-}
-
-function swipeLessonPart(step) {
-    let tabs = lessonSwipeTabs();
-    let i = -1;
-    tabs.forEach((tab, n) => { if (tab.getAttribute('data-part') === currentLessonPart) i = n; });
-    if (i < 0) return;              // текущего раздела нет среди вкладок
-    let next = tabs[i + step];
-    if (!next) return;              // с краю ряда жест ничего не делает
-    // Нажимаем саму вкладку, а не зовём switchLessonPart: свайп обязан делать
-    // ровно то же, что нажатие, даже если на вкладке когда-нибудь появится
-    // действие вместо переключения панели.
-    next.click();
 }
 
 // ============================================================

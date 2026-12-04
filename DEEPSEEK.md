@@ -55,7 +55,7 @@ Published on GitHub Pages: https://grandiozova.github.io/anticus/
 | `shell.js` | Navigation: `SCREEN_META`, `DEST_SECTION`, `FAB_CONFIG`, `showSection`, `navigateTo` |
 | `theme.js` | Light/dark/sepia theme |
 | `fontscale.js` | Text-size sliders |
-| `lesson.js` | Opening a lesson, its tabs, swipe, grammar rendering |
+| `lesson.js` | Opening a lesson, its tabs, swipe between lessons, grammar rendering |
 | `declension.js` | Renders declension/conjugation tables from `declension_forms` |
 | `exercises.js` | `EXERCISE_TYPES`, question rendering, answer checking |
 | `flashcards.js` | Flashcards (lesson + full dictionary), card-flip declension quiz |

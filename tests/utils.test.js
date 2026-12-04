@@ -140,6 +140,49 @@ test('переход между уроками работает в обе сто
     app.close();
 });
 
+test('свайп по экрану урока листает уроки, а не разделы', () => {
+    const app = loadApp();
+    const w = app.window;
+    w.openLesson(4);
+    const host = app.document.getElementById('lessonSection');
+    const swipe = (type, x, y) => {
+        const ev = new w.Event(type, { bubbles: true, cancelable: true });
+        ev.touches = type === 'touchend' ? [] : [{ clientX: x, clientY: y }];
+        ev.changedTouches = [{ clientX: x, clientY: y }];
+        host.dispatchEvent(ev);
+    };
+
+    swipe('touchstart', 240, 200);
+    swipe('touchend', 120, 205);      // влево — следующий урок
+    assert.strictEqual(app.get('currentLesson'), 5);
+    assert.strictEqual(app.get('currentLessonPart'), 'material', 'свайп не должен переключать раздел');
+
+    swipe('touchstart', 120, 200);
+    swipe('touchend', 240, 205);      // вправо — предыдущий
+    assert.strictEqual(app.get('currentLesson'), 4);
+
+    // Вниз-вверх и короткий жест — это прокрутка, а не листание.
+    swipe('touchstart', 120, 200);
+    swipe('touchend', 90, 320);
+    assert.strictEqual(app.get('currentLesson'), 4);
+    swipe('touchstart', 120, 200);
+    swipe('touchend', 100, 202);
+    assert.strictEqual(app.get('currentLesson'), 4);
+
+    // Жест, начатый на панели вкладок, принадлежит ей, а не навигации.
+    const tabs = app.document.getElementById('lessonTabs');
+    const start = new w.Event('touchstart', { bubbles: true, cancelable: true });
+    start.touches = [{ clientX: 240, clientY: 200 }];
+    tabs.dispatchEvent(start);
+    const end = new w.Event('touchend', { bubbles: true, cancelable: true });
+    end.changedTouches = [{ clientX: 120, clientY: 205 }];
+    tabs.dispatchEvent(end);
+
+    assert.strictEqual(app.get('currentLesson'), 4);
+    assert.deepStrictEqual(app.errors, []);
+    app.close();
+});
+
 test('getExercises не падает на уроке без упражнений', () => {
     const app = loadApp();
     // Длиной, а не deepStrictEqual: массив приходит из другого realm,
