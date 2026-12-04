@@ -1022,8 +1022,10 @@ dots, so this canvas is the one that draws a dot on a plain tap**: it is opened 
 `initWritingCanvas('vowelWriteCanvas', { tapDot: true })`, and a pointer that comes up
 without having moved further than a tap's slop leaves a filled dot at the touch point.
 A pointer that does move still draws a stroke — the bar of a patach or a qamets is
-still led by hand — and the letter canvas keeps the old behaviour, where a tap leaves
-nothing, because there a dot is a part of the letter rather than the whole answer.
+still led by hand — and the letter canvas places a dot on a plain tap too, but only
+where the script writes marks inside the letter: Hebrew's dagesh and the shin/sin
+point (`letterWriteTapDot()` answers "right to left", so Greek still leaves nothing
+because its letters carry no such mark).
 
 **The letters live in a pool per course, not in the questions.** `GREEK_ALPHABET`
 (`data/lessons.js`) and `HEBREW_ALPHABET` (`data/hebrew-lessons.js`) hold the letters

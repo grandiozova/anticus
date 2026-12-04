@@ -351,6 +351,54 @@ test('жест на холсте письма ведёт касание, а не
     app.close();
 });
 
+test('тап по холсту греческой буквы точку не ставит', () => {
+    // Точка — часть начертания только в иврите (дагеш, точка шён/син).
+    // Греческая буква её в себе не несёт, и касание без движения там ничего
+    // не оставляет — это не упущение, а решение.
+    const app = loadApp();
+    const w = app.window;
+    w.eval(`
+        window.__canvasCalls = { arc: 0, fill: 0, line: 0 };
+        const noop = function () {};
+        const fakeCtx = {
+            setTransform: noop, clearRect: noop, beginPath: noop, moveTo: noop,
+            lineTo: function () { window.__canvasCalls.line++; },
+            stroke: noop, drawImage: noop,
+            arc: function () { window.__canvasCalls.arc++; },
+            fill: function () { window.__canvasCalls.fill++; },
+            lineWidth: 6,
+            getImageData: function () { return { data: [] }; }
+        };
+        HTMLCanvasElement.prototype.getContext = function () { return fakeCtx; };
+        HTMLCanvasElement.prototype.getBoundingClientRect = function () {
+            return { width: 300, height: 200, left: 0, top: 0, right: 300, bottom: 200 };
+        };
+        HTMLCanvasElement.prototype.setPointerCapture = function () {};
+        window.ResizeObserver = undefined;
+    `);
+
+    w.openLesson(1);
+    w.startLessonDrill('exercise', 'letter_write');
+    const canvas = app.document.querySelector('#letterWriteCanvas');
+    assert.ok(canvas, 'холст письма не отрисовался');
+
+    const pointer = (type, x, y) => {
+        const ev = new w.Event(type, { bubbles: true, cancelable: true });
+        ev.clientX = x;
+        ev.clientY = y;
+        ev.pointerId = 1;
+        canvas.dispatchEvent(ev);
+    };
+
+    pointer('pointerdown', 40, 60);
+    pointer('pointerup', 40, 60);
+    assert.strictEqual(app.get('window.__canvasCalls.arc'), 0, 'греческий тап поставил точку');
+    assert.strictEqual(app.get('window.__canvasCalls.line'), 0, 'тап оставил штрих');
+
+    assert.deepStrictEqual(app.errors, []);
+    app.close();
+});
+
 test('письмо начинается с выбора начертания на весь заход', () => {
     // Печатное и рукописное — один и тот же вопрос с разным показом, поэтому
     // начертание выбирается один раз, до первой буквы, и держится до конца

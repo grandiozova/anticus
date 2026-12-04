@@ -450,6 +450,68 @@ test('огласовку ставят тапом: нажатие рисует т
     app.close();
 });
 
+test('в письме буквы иврита тап ставит точку — дагеш и точка шён', () => {
+    const app = loadApp({ storage: { app_course: 'hebrew', app_default_course: 'hebrew' } });
+    const w = app.window;
+    // Холста в jsdom нет, поэтому контекст подменяем счётчиком: точка — это
+    // arc + fill, штрих — lineTo.
+    w.eval(`
+        window.__canvasCalls = { arc: 0, fill: 0, line: 0 };
+        const noop = function () {};
+        const fakeCtx = {
+            setTransform: noop, clearRect: noop, beginPath: noop, moveTo: noop,
+            lineTo: function () { window.__canvasCalls.line++; },
+            stroke: noop, drawImage: noop,
+            arc: function () { window.__canvasCalls.arc++; },
+            fill: function () { window.__canvasCalls.fill++; },
+            lineWidth: 6,
+            getImageData: function () { return { data: [] }; }
+        };
+        HTMLCanvasElement.prototype.getContext = function () { return fakeCtx; };
+        HTMLCanvasElement.prototype.getBoundingClientRect = function () {
+            return { width: 300, height: 200, left: 0, top: 0, right: 300, bottom: 200 };
+        };
+        HTMLCanvasElement.prototype.setPointerCapture = function () {};
+        window.ResizeObserver = undefined;
+    `);
+
+    w.openLesson(1);
+    w.startLessonDrill('exercise', 'letter_write');
+    // Печатное и рукописное — один вопрос: сперва выбор начертания, холст после него.
+    const row = app.document.querySelector('#exerciseQuestion .letter-write-choice .lesson-item');
+    assert.ok(row, 'выбор начертания не показан');
+    row.click();
+
+    const canvas = app.document.querySelector('#letterWriteCanvas');
+    assert.ok(canvas, 'холст письма не нарисовался');
+
+    const pointer = (type, x, y) => {
+        const ev = new w.Event(type, { bubbles: true, cancelable: true });
+        ev.clientX = x;
+        ev.clientY = y;
+        ev.pointerId = 1;
+        canvas.dispatchEvent(ev);
+    };
+
+    // Тап без движения — точка: дагеш и точку шён/син ставят касанием, а не
+    // кругом под пальцем, как и знак огласовки.
+    pointer('pointerdown', 40, 60);
+    pointer('pointerup', 40, 60);
+    assert.strictEqual(app.get('window.__canvasCalls.arc'), 1, 'тап не поставил точку');
+    assert.strictEqual(app.get('window.__canvasCalls.fill'), 1, 'точка не залита');
+    assert.strictEqual(app.get('window.__canvasCalls.line'), 0, 'тап оставил ещё и штрих');
+
+    // Движение — по-прежнему штрих: букву ведут рукой.
+    pointer('pointerdown', 40, 100);
+    pointer('pointermove', 40, 140);
+    pointer('pointerup', 40, 140);
+    assert.strictEqual(app.get('window.__canvasCalls.arc'), 1, 'штрих нарисовал лишнюю точку');
+    assert.ok(app.get('window.__canvasCalls.line') > 0, 'штрих не нарисовался');
+
+    assert.deepStrictEqual(app.errors, []);
+    app.close();
+});
+
 test('колода написания огласовки — это пул знаков курса и проходит до конца', () => {
     const app = loadApp(GREEK);
     const w = withHebrewChapter(app);

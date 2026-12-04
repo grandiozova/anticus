@@ -342,8 +342,10 @@ is documented at the top of `js/declension.js` and again in `data/hebrew-lessons
   это самопроверка, а не проверка. Большинство знаков — точки, поэтому холст
   огласовки открывается с `tapDot` (`initWritingCanvas('vowelWriteCanvas',
   { tapDot: true })`): нажатие без движения ставит залитую точку, а штрих (чёрточку
-  патаха и камеца) ведут движением, как раньше. У письма буквы тап точки не
-  ставит — там точка лишь часть начертания, а не весь ответ.
+  патаха и камеца) ведут движением, как раньше. Письмо буквы ставит точку тапом
+  там же, где точка входит в само начертание, — в иврите (`letterWriteTapDot()`
+  отвечает «справа налево»): дагеш и точку шён/син иначе пришлось бы вести
+  пальцем по кругу. У греческой буквы таких знаков нет, и там тап пуст.
 - Kind names shared by both courses have no prefix (`agreement`, `translate_*`).
   Kinds that only exist for Hebrew are prefixed `heb_` (`heb_construct`,
   `heb_gender_number`, etc.) — this is a naming convention only, no code parses it.
